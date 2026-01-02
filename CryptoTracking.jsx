@@ -1,41 +1,27 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-
+import { useDispatch, useSelector } from "react-redux";
+import { fetchCoins } from "./src/redux/thunks";
 
 const CryptoTracking = () => {
-  const [cryptoData, setCryptoData] = useState([]);
+  const { coins, currency, loading, error } = useSelector(
+    (state) => state.crypto
+  );
+
+  const dispatch = useDispatch();
+
   const [search, setSearch] = useState("");
-
-  const cryptoCurrency = async () => {
-  try {
-    const response = await axios.get(
-      "https://openapiv1.coinstats.app/coins",
-      {
-        params: {
-          currency: "USD",
-        },
-        headers: {
-          "X-API-KEY": "ONwmr5BqheUbAR/+EVAOrQpRx+JWPLVpISn12p1+jeo=",
-        },
-      }
-    );
-
-    console.log(response.data);
-    setCryptoData(response.data.result);
-
-  } catch (error) {
-    console.error("API Error:", error.response?.data || error.message);
-  }
-};
-
 
   const handleInput = (e) => {
     setSearch(e.target.value);
   };
 
   useEffect(() => {
-    cryptoCurrency();
+    dispatch(fetchCoins(currency));
   }, []);
+
+  if (loading) return <>Loading ....</>;
+  if (error) return <>Error: {error}</>;
 
   return (
     <div className="bg-white min-h-screen p-4 mt-8">
@@ -65,34 +51,37 @@ const CryptoTracking = () => {
             </tr>
           </thead>
           <tbody>
-            {cryptoData.filter((value) => {
-              console.log(value)
+            {coins
+              .filter((value) => {
+                console.log(value);
                 return value.name.toLowerCase().includes(search.toLowerCase());
-              }).map((value) => {
-                
-                return <tr className="text-center">
-                  <td>{value.name }</td>
+              })
+              .map((value) => {
+                return (
+                  <tr className="text-center">
+                    <td>{value.name}</td>
 
-                  <td>{value.rank}</td>
+                    <td>{value.rank}</td>
 
-                  <td>{value.symbol}</td>
+                    <td>{value.symbol}</td>
 
-                 <td>
-                {new Intl.NumberFormat("en-US", {
-                 maximumFractionDigits: 0,
-                }).format(value.marketCap)}
-               </td>
+                    <td>
+                      {new Intl.NumberFormat("en-US", {
+                        maximumFractionDigits: 0,
+                      }).format(value.marketCap)}
+                    </td>
 
+                    <td>
+                      $
+                      {new Intl.NumberFormat("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }).format(value.price)}
+                    </td>
 
-                 <td>
-               $
-              {new Intl.NumberFormat("en-US", {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-              }).format(value.price)}</td>
-
-                  <td>{value.availableSupply}</td>
-                </tr>
+                    <td>{value.availableSupply}</td>
+                  </tr>
+                );
               })}
           </tbody>
         </table>
